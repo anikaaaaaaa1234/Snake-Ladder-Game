@@ -1,5 +1,6 @@
 import { useState } from "react";
-import boardImg from "./assets/board.avif";
+import Board from "./components/Board";
+import GamePanel from "./components/GamePanel";
 import "./App.css";
 
 type MoveMap = Record<number, number>;
@@ -20,19 +21,20 @@ const snakes: MoveMap = {
   42: 1,
   56: 48,
   61: 43,
-  94: 12,
   92: 67,
+  94: 12,
   98: 80,
 };
 
 const makeAttempts = () => Math.floor(Math.random() * 21) + 30;
 
 const wait = (ms: number) =>
-  new Promise((res) => setTimeout(res, ms));
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 function getGridPosition(square: number) {
   const row = Math.floor((square - 1) / 10);
   const col = (square - 1) % 10;
+
   const zigzagCol = row % 2 === 0 ? col : 9 - col;
 
   return {
@@ -61,6 +63,7 @@ function App() {
     if (gameOver || moving) return;
 
     const roll = Math.floor(Math.random() * 6) + 1;
+
     setDice(roll);
 
     if (!started) {
@@ -72,6 +75,7 @@ function App() {
       setStarted(true);
       setPosition(1);
       setMessage("Game started at 1.");
+
       return;
     }
 
@@ -83,7 +87,13 @@ function App() {
     let next = position + roll;
 
     if (next > 100) {
-      setMessage(`You rolled ${roll}. Too high, move skipped.`);
+      if (newAttempts === 0) {
+        setGameOver(true);
+        setMessage("Attempts over. Better luck next time.");
+      } else {
+        setMessage(`You rolled ${roll}. Too high, move skipped.`);
+      }
+
       setMoving(false);
       return;
     }
@@ -139,51 +149,47 @@ function App() {
     setMoving(false);
   }
 
+  const playerWon = position === 100;
+
   return (
     <div className="app">
       <h1>Snake and Ladders</h1>
 
       <div className="game">
-        <div className="board-wrapper">
-          <img
-            src={boardImg}
-            alt="Snake and Ladder Board"
-            className="board-img"
-          />
+        <Board
+          started={started}
+          position={position}
+          getGridPosition={getGridPosition}
+        />
 
-          <div className="player-grid">
-            {started && (
-              <div
-                className="player"
-                style={getGridPosition(position)}
-              >
-                🧍
-              </div>
-            )}
+        <GamePanel
+          dice={dice}
+          position={position}
+          started={started}
+          attemptsLeft={attemptsLeft}
+          message={message}
+          gameOver={gameOver}
+          moving={moving}
+          rollDice={rollDice}
+          newGame={newGame}
+        />
+      </div>
+
+      {gameOver && (
+        <div className="popup-overlay">
+          <div className="popup">
+            <h2>{playerWon ? "You Win! 🎉" : "Game Over!"}</h2>
+
+            <p>
+              {playerWon
+                ? "Congratulations! You reached square 100."
+                : "Attempts over. Better luck next time."}
+            </p>
+
+            <button onClick={newGame}>Play Again</button>
           </div>
         </div>
-
-        <div className="panel">
-          <h2>Game Info</h2>
-
-          <p>🎲 : {dice}</p>
-          <p>Position: {started ? position : "Not started"}</p>
-          <p>Attempts Left: {attemptsLeft}</p>
-
-          <div className="message">{message}</div>
-
-          <button
-            onClick={rollDice}
-            disabled={gameOver || moving}
-          >
-            {moving ? "Moving..." : "Roll Dice"}
-          </button>
-
-          <button onClick={newGame}>
-            New Game
-          </button>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
